@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>生成B站截图插件图标</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: #f0f0f0;
+        }
+        .container {
+            display: flex;
+            gap: 40px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .icon-box {
+            text-align: center;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        canvas {
+            display: block;
+            margin: 10px auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .download-btn {
+            margin-top: 10px;
+            padding: 8px 20px;
+            background: #00a1d6;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .download-btn:hover {
+            background: #0088b5;
+        }
+        .all-download {
+            padding: 12px 30px;
+            background: #fb7299;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+        }
+        .all-download:hover {
+            background: #e05a7a;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎬 B站截图插件 - 图标生成器</h1>
+    <button class="all-download" onclick="downloadAll()">📦 下载所有图标</button>
+    
+    <div class="container" id="icons-container"></div>
+
+    <script>
+        // 图标配置
+        const iconSizes = [16, 48, 128];
+        const icons = {};
+
+        function drawIcon(size) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            
+            // 背景 - B站粉色渐变
+            const gradient = ctx.createLinearGradient(0, 0, size, size);
+            gradient.addColorStop(0, '#fb7299');
+            gradient.addColorStop(1, '#ff8eb3');
+            ctx.fillStyle = gradient;
+            ctx.shadowColor = 'rgba(0,0,0,0.2)';
+            ctx.shadowBlur = size * 0.05;
+            
+            // 圆角矩形
+            const radius = size * 0.2;
+            const x = 0;
+            const y = 0;
+            const w = size;
+            const h = size;
+            
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + w - radius, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+            ctx.lineTo(x + w, y + h - radius);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+            ctx.lineTo(x + radius, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+            ctx.fill();
+            
+            // 重置阴影
+            ctx.shadowColor = 'transparent';
+            
+            // 绘制播放按钮三角形
+            const triangleSize = size * 0.35;
+            const centerX = size / 2;
+            const centerY = size / 2;
+            
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            
+            // 三角形稍微偏移让视觉更居中
+            const offset = size * 0.02;
+            ctx.moveTo(centerX - triangleSize/2 + offset, centerY - triangleSize * 0.7);
+            ctx.lineTo(centerX - triangleSize/2 + offset, centerY + triangleSize * 0.7);
+            ctx.lineTo(centerX + triangleSize * 0.6 + offset, centerY);
+            ctx.closePath();
+            ctx.fill();
+            
+            // 添加相机镜头装饰（圆形）
+            ctx.beginPath();
+            ctx.arc(size * 0.75, size * 0.25, size * 0.08, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.3)';
+            ctx.fill();
+            
+            // 添加高光效果
+            ctx.beginPath();
+            ctx.arc(size * 0.3, size * 0.3, size * 0.06, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.2)';
+            ctx.fill();
+            
+            return canvas;
+        }
+
+        function createIconElement(size) {
+            const canvas = drawIcon(size);
+            const dataURL = canvas.toDataURL('image/png');
+            
+            // 保存到全局对象供下载
+            icons[size] = dataURL;
+            
+            const box = document.createElement('div');
+            box.className = 'icon-box';
+            
+            const title = document.createElement('h3');
+            title.textContent = `${size}x${size}`;
+            
+            const preview = document.createElement('canvas');
+            preview.width = size;
+            preview.height = size;
+            preview.style.width = Math.min(size * 2, 128) + 'px';
+            preview.style.height = Math.min(size * 2, 128) + 'px';
+            const pctx = preview.getContext('2d');
+            pctx.drawImage(canvas, 0, 0);
+            
+            const downloadBtn = document.createElement('button');
+            downloadBtn.className = 'download-btn';
+            downloadBtn.textContent = '下载';
+            downloadBtn.onclick = () => downloadIcon(size);
+            
+            box.appendChild(title);
+            box.appendChild(preview);
+            box.appendChild(downloadBtn);
+            
+            return box;
+        }
+
+        function downloadIcon(size) {
+            const link = document.createElement('a');
+            link.download = `icon${size}.png`;
+            link.href = icons[size];
+            link.click();
+        }
+
+        function downloadAll() {
+            // 逐个下载所有图标
+            const sizes = [16, 48, 128];
+            sizes.forEach((size, index) => {
+                setTimeout(() => {
+                    downloadIcon(size);
+                }, index * 300);
+            });
+        }
+
+        // 初始化显示
+        const container = document.getElementById('icons-container');
+        [16, 48, 128].forEach(size => {
+            container.appendChild(createIconElement(size));
+        });
+    </script>
+</body>
+</html>
