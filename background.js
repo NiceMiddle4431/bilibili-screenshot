@@ -5,28 +5,50 @@ chrome.commands.onCommand.addListener((command) => {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       const tab = tabs[0];
       
-      // 检查是否在B站页面
-      if (tab.url && tab.url.includes('www.bilibili.com')) {
-        // 向content script发送截图指令
-        chrome.tabs.sendMessage(tab.id, { action: "takeScreenshot" });
-      } else {
-        // 不在B站页面时，使用chrome.tabs.sendMessage发送通知（不需要executeScript）
-        chrome.tabs.sendMessage(tab.id, { 
-          action: "showNotification", 
-          message: "请在B站视频页面使用此功能" 
-        }).catch(() => {
-          // 如果页面没有content script，就静默失败
-          console.log('当前页面不是B站页面');
-        });
-      }
+      // 向content script发送截图指令
+      chrome.tabs.sendMessage(tab.id, { action: "takeScreenshot" });
     });
   }
 });
 
-// 监听来自content script的消息
+// 监听来自 content script 的消息
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === "copyToClipboard") {
+    // 在 background 中处理剪贴板操作
+    copyImageToClipboard(request.imageData)
+      .then(() => {
+        sendResponse({ success: true });
+      })
+      .catch((error) => {
+        console.error('background复制失败:', error);
+        sendResponse({ success: false, error: error.message });
+      });
+    return true; // 异步响应
+  }
+  
   if (request.action === "screenshotTaken") {
     console.log("截图已复制到剪贴板");
   }
   return true;
 });
+
+// 在 background 中复制图片到剪贴板
+async function copyImageToClipboard(imageData) {
+  try {
+    // 将 base64 转换为 blob
+    const response = await fetch(imageData);
+    const blob = await response.blob();
+    
+    // 使用 Clipboard API
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        [blob.type]: blob
+      })
+    ]);
+    
+    console.log('✅ 截图已通过 background 复制到剪贴板');
+  } catch (error) {
+    console.error('background 复制失败:', error);
+    throw error;
+  }
+}
